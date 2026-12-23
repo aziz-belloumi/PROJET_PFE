@@ -108,16 +108,18 @@ def topic_peaks(
 
     # ---------------------------------------------------------
     # Step 3: rolling z-score per topic
+    # shift(1): compare each month with the PREVIOUS months only. If the month
+    # is inside its own window, z cannot exceed (n-1)/sqrt(n) = 2.04 for n=6.
     # ---------------------------------------------------------
     topic_full = topic_full.sort_values(["topic_label", "year_month"]).reset_index(drop=True)
 
     topic_full["roll_mean"] = (
         topic_full.groupby("topic_label")["topic_share"]
-        .transform(lambda s: s.rolling(window=window, min_periods=min_periods).mean())
+        .transform(lambda s: s.shift(1).rolling(window=window, min_periods=min_periods).mean())
     )
     topic_full["roll_std"] = (
         topic_full.groupby("topic_label")["topic_share"]
-        .transform(lambda s: s.rolling(window=window, min_periods=min_periods).std(ddof=1))
+        .transform(lambda s: s.shift(1).rolling(window=window, min_periods=min_periods).std(ddof=1))
     )
 
     topic_full["z_score"] = (topic_full["topic_share"] - topic_full["roll_mean"]) / topic_full["roll_std"]
